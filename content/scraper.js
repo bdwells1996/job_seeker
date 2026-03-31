@@ -1,6 +1,6 @@
 // Injected into job listing pages to extract jobs.
-// Supports: LinkedIn, Indeed, GitHub Careers, Google Careers, IBM,
-//           Microsoft, Nvidia/AMD/Adobe (Workday).
+// Supports: LinkedIn, Indeed, Shopify, Monzo, Thoughtworks,
+//           Reed, Total Jobs, CV-Library (generic fallback for others).
 
 (function jobSeeperScraper() {
   const host = window.location.hostname;
@@ -9,26 +9,24 @@
 
   if (host.includes('linkedin.com')) {
     jobs = scrapeLinkedIn();
-  } else if (host.includes('indeed.com')) {
+  } else if (host.includes('indeed.com') || host.includes('indeed.co.uk')) {
     jobs = scrapeIndeed();
-  } else if (host.includes('github.careers')) {
-    jobs = scrapeGitHub();
-  } else if (host.includes('careers.google.com')) {
-    jobs = scrapeGoogle();
-  } else if (host.includes('careers.microsoft.com')) {
-    jobs = scrapeMicrosoft();
-  } else if (host.includes('careers.ibm.com')) {
-    jobs = scrapeIBM();
-  } else if (host.includes('myworkdayjobs.com')) {
-    jobs = scrapeWorkday();
-  } else if (host.includes('careers.amd.com')) {
-    jobs = scrapeWorkday();
-  } else if (host.includes('careers.adobe.com')) {
-    jobs = scrapeAdobe();
+  } else if (host.includes('shopify.com')) {
+    jobs = scrapeGeneric('Shopify');
+  } else if (host.includes('monzo.com')) {
+    jobs = scrapeGeneric('Monzo');
+  } else if (host.includes('thoughtworks.com')) {
+    jobs = scrapeGeneric('Thoughtworks');
+  } else if (host.includes('reed.co.uk')) {
+    jobs = scrapeGeneric('Reed');
+  } else if (host.includes('totaljobs.com')) {
+    jobs = scrapeGeneric('Total Jobs');
+  } else if (host.includes('cv-library.co.uk')) {
+    jobs = scrapeGeneric('CV-Library');
   } else {
     chrome.runtime.sendMessage({
       action: 'scrapeError',
-      message: 'Not a supported job site. Navigate to LinkedIn, Indeed, or a company career page (GitHub, Google, IBM, Microsoft, Nvidia, AMD, Adobe).',
+      message: 'Not a supported job site. Navigate to LinkedIn, Indeed, or one of the company career pages.',
     });
     return;
   }
@@ -501,6 +499,31 @@
 
 
   // ── Adobe Careers ─────────────────────────────────────────────────────────
+  function scrapeGeneric(companyName) {
+    const results = [];
+    const cardSelectors = [
+      'article[class*="job"]', 'li[class*="job"]', 'div[class*="job-card"]',
+      'div[class*="jobCard"]', 'div[class*="job-result"]', 'div[class*="job-listing"]',
+      '[data-testid*="job"]', '[class*="vacancy"]', '[class*="position"]',
+    ];
+    let cards = [];
+    for (const sel of cardSelectors) {
+      const found = document.querySelectorAll(sel);
+      if (found.length > 0) { cards = found; break; }
+    }
+    cards.forEach(card => {
+      try {
+        const linkEl = card.querySelector('a[href]');
+        const title = firstText(card, 'h2', 'h3', 'h4', '[class*="title"]', 'a') || linkEl?.textContent?.trim();
+        const url = makeAbsolute(linkEl?.getAttribute('href'), window.location.href);
+        if (!title || !url) return;
+        const location = firstText(card, '[class*="location"]', '[class*="place"]', '[data-testid*="location"]');
+        results.push({ id: cleanUrl(url), title, company: companyName, location, description: getCardDescription(card), url, source: companyName, dateAdded: new Date().toISOString() });
+      } catch (_) {}
+    });
+    return results;
+  }
+
   function scrapeAdobe() {
     const results = [];
     const cardSelectors = ['[data-ph-at-id="job-item"]', '.job-list-item', 'li[class*="job"]', 'article[class*="job"]'];
