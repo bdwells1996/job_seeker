@@ -155,7 +155,7 @@ async function scrapeCurrentPage() {
 
 		if (
 			!tab?.url?.match(
-				/linkedin\.com|indeed\.com|github\.careers|careers\.google\.com|careers\.microsoft\.com|careers\.ibm\.com|myworkdayjobs\.com|careers\.amd\.com|careers\.adobe\.com/i,
+				/linkedin\.com|indeed\.co\.uk|indeed\.com|shopify\.com\/careers|monzo\.com\/careers|thoughtworks\.com.*careers|reed\.co\.uk|totaljobs\.com|cv-library\.co\.uk/i,
 			)
 		) {
 			setStatus(
